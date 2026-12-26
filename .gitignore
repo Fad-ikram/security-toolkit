@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+.env
+# Real logs contain IP addresses and usernames: never commit them.
+*.log
+reports/

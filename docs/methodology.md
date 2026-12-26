@@ -1,0 +1,16 @@
+# Methodology and design decisions
+
+- **One finding model, defined first.** All modules return `Finding`, so reporting needs no adapters.
+- **argparse, not Typer.** Standard library; one dependency fewer.
+- **Web (Phase 2).** Read each raw `Set-Cookie` header separately (Requests joins repeated
+  headers in `response.headers`), including those set during redirects. Treat CSP
+  `frame-ancestors` as framing protection even without `X-Frame-Options`. Keep checks as pure
+  functions in `headers.py` / `cookies.py`, so tests need no internet (no `checks.py`).
+- **Passwords (Phase 3).** Follow the direction of NIST SP 800-63B-4: length and a blocklist,
+  not character-mix rules. Planned: blocklisted, patterned or under 8 characters = Weak;
+  8 to 14 = Moderate at most; 15 or more = Strong. This is a heuristic, not proof of strength.
+- **Logs (Phase 4).** Parse OpenSSH auth log lines. Count within a time window. Separate
+  brute force (one account) from password spraying (many accounts). Flag success after failures.
+  Samples use documentation IP ranges (RFC 5737).
+- **Reports (Phase 5).** Turn Jinja2 autoescaping on: header values and usernames are
+  attacker-controlled and could inject HTML into a report.
