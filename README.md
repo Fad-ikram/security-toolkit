@@ -7,8 +7,8 @@ password strength and authentication log analysis.
 
 ## Status
 
-Phase 1 of 6 is done (setup, shared finding model, CLI skeleton).
-The three commands do not perform checks yet.
+Done: setup and the web checker (phases 1 and 2).
+Not built yet: password checker, log analyzer, JSON/HTML reports.
 
 ## Setup
 
@@ -16,6 +16,15 @@ The three commands do not perform checks yet.
 python -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-ruff check . && pytest
-security-toolkit --help
+python -m ruff check .
+python -m pytest
 ```
+
+## Usage
+
+```bash
+security-toolkit web https://example.com
+```
+
+It requests one page (following redirects) and reports on HTTPS use, five security
+headers and cookie attributes. See `docs/methodology.md` for its limits.

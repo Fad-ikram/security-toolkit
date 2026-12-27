@@ -14,3 +14,10 @@
   Samples use documentation IP ranges (RFC 5737).
 - **Reports (Phase 5).** Turn Jinja2 autoescaping on: header values and usernames are
   attacker-controlled and could inject HTML into a report.
+
+## Web checker limits
+
+- It looks at one page as sent to this client; other pages and logged-in views can differ.
+- It checks that a CSP exists and reads `frame-ancestors`, not how strong the policy is.
+- It does not read policies in HTML `<meta>` tags or cookies created by JavaScript.
+- A finding is a configuration observation, not proof that a site can be exploited.
