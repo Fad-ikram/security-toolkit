@@ -27,3 +27,11 @@
 - The built-in list is small. `--wordlist` also searches a local list, offline, for the
   password as typed and in lower case. Not being listed does not make it safe.
 - It cannot spot names, birthdays, most dictionary words or a password reused elsewhere.
+
+## Log analyzer rules and limits
+
+- Defaults: 5 failures from one address against one account within 10 minutes; 4 accounts
+  tried by one address; a success after 5 failures. Change with `--threshold`, `--users`, `--window`.
+- Reads OpenSSH logins only. On Kali or Debian: `sudo journalctl -u ssh -o short-iso > ssh.log`.
+- It misses slow guessing and attacks spread across many addresses.
+- The samples are invented and use documentation IP ranges.

@@ -7,8 +7,8 @@ password strength and authentication log analysis.
 
 ## Status
 
-Done: setup, web checker and password checker (phases 1 to 3).
-Not built yet: log analyzer, JSON/HTML reports.
+Done: setup and the web, password and log checkers (phases 1 to 4).
+Not built yet: JSON/HTML reports.
 
 ## Setup
 
@@ -23,6 +23,7 @@ python -m pytest
 ## Usage
 
 ```bash
+security-toolkit logs examples/sample_logs.txt
 security-toolkit web https://example.com
 security-toolkit password      # asks for it at a hidden prompt
 security-toolkit password --wordlist /usr/share/wordlists/rockyou.txt.gz   # Kali

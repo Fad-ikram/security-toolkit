@@ -1,0 +1,16 @@
+2026-12-20T08:00:01+01:00 server sshd-session[1001]: Accepted publickey for alice from 198.51.100.10 port 50122 ssh2: ED25519 SHA256:example
+2026-12-20T08:05:12+01:00 server sshd-session[1002]: Failed password for alice from 198.51.100.10 port 41002 ssh2
+2026-12-20T08:05:20+01:00 server sshd-session[1002]: Accepted password for alice from 198.51.100.10 port 41002 ssh2
+2026-12-20T09:00:01+01:00 server sshd-session[2001]: Failed password for root from 203.0.113.5 port 42001 ssh2
+2026-12-20T09:00:04+01:00 server sshd-session[2004]: Failed password for root from 203.0.113.5 port 42004 ssh2
+2026-12-20T09:00:09+01:00 server sshd-session[2009]: Failed password for root from 203.0.113.5 port 42009 ssh2
+2026-12-20T09:00:13+01:00 server sshd-session[2013]: Failed password for root from 203.0.113.5 port 42013 ssh2
+2026-12-20T09:00:20+01:00 server sshd-session[2020]: Failed password for root from 203.0.113.5 port 42020 ssh2
+2026-12-20T09:00:26+01:00 server sshd-session[2026]: Failed password for root from 203.0.113.5 port 42026 ssh2
+2026-12-20T09:01:10+01:00 server sshd-session[2100]: Accepted password for root from 203.0.113.5 port 42100 ssh2
+2026-12-20T10:15:00+01:00 server sshd-session[3000]: Failed password for invalid user admin from 192.0.2.44 port 43000 ssh2
+2026-12-20T10:15:07+01:00 server sshd-session[3001]: Failed password for invalid user test from 192.0.2.44 port 43001 ssh2
+2026-12-20T10:15:14+01:00 server sshd-session[3002]: Failed password for invalid user oracle from 192.0.2.44 port 43002 ssh2
+2026-12-20T10:15:21+01:00 server sshd-session[3003]: Failed password for invalid user backup from 192.0.2.44 port 43003 ssh2
+2026-12-20T10:15:28+01:00 server sshd-session[3004]: Failed password for invalid user guest from 192.0.2.44 port 43004 ssh2
+this line is damaged and is skipped

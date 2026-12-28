@@ -17,8 +17,3 @@ def test_password_argument_is_refused_and_not_echoed(capsys):
     assert exit_info.value.code == 2
     captured = capsys.readouterr()
     assert "canary-s3cret" not in captured.out + captured.err
-
-
-def test_unfinished_command_fails_loudly(capsys):
-    assert main(["logs", "auth.log"]) == 2
-    assert "not implemented" in capsys.readouterr().err
