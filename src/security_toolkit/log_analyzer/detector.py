@@ -1,8 +1,6 @@
-"""Rule-based detection. A finding is a pattern to investigate, not proof of an attack."""
-
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from security_toolkit.log_analyzer.parser import Event
 from security_toolkit.models import Finding, Severity
@@ -15,8 +13,6 @@ LIMITATIONS = (
 
 
 def peaks(events: list[Event], window: timedelta) -> tuple[list[Event], list[Event]]:
-    """From time-sorted events, return two runs that fit in one window:
-    the one with the most attempts and the one with the most accounts."""
     users: Counter[str] = Counter()
     start = 0
     most_attempts = most_users = (0, 0, 0)  # (score, start, end)
@@ -34,7 +30,6 @@ def peaks(events: list[Event], window: timedelta) -> tuple[list[Event], list[Eve
 
 
 def describe(run: list[Event]) -> str:
-    """Evidence: how many failures, on which lines, and when."""
     first, last = run[0], run[-1]
     return (
         f"{len(run)} failures, lines {first.line}-{last.line}, "
@@ -45,6 +40,7 @@ def describe(run: list[Event]) -> str:
 def detect(
     events: list[Event], threshold: int = 5, users: int = 4, window_minutes: int = 10
 ) -> list[Finding]:
+    """Brute force, password spraying and success after failures."""
     window = timedelta(minutes=window_minutes)
     by_ip: defaultdict[str, list[Event]] = defaultdict(list)
     by_account: defaultdict[tuple[str, str], list[Event]] = defaultdict(list)
@@ -84,7 +80,8 @@ def detect(
     for event in ordered:
         if not event.success or event.ip not in times:
             continue
-        low = bisect_left(times[event.ip], event.time - window)
+        since = max(event.time, datetime.min + window) - window
+        low = bisect_left(times[event.ip], since)
         before = by_ip[event.ip][low : bisect_right(times[event.ip], event.time)]
         if len(before) >= threshold:
             add(

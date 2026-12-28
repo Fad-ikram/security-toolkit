@@ -1,5 +1,3 @@
-"""Checks on Set-Cookie headers. Cookie values are never copied into findings."""
-
 from security_toolkit.models import Finding, Severity
 
 RULES = (
@@ -10,16 +8,14 @@ RULES = (
 
 
 def parse_cookie(header: str) -> tuple[str, set[str]]:
-    """Return the cookie's name and attribute names (lower-case). The value is dropped."""
     first, *rest = header.split(";")
     name, separator, _ = first.partition("=")
     attributes = {item.partition("=")[0].strip().lower() for item in rest} - {""}
-    # Without "=", the whole text is a value, so it must not be used as a name.
+    # with no "=" the whole thing is a value, never show it
     return (name.strip() if separator else "") or "(unnamed)", attributes
 
 
 def check_cookies(headers: list[str]) -> list[Finding]:
-    """Report each missing protection for each Set-Cookie header."""
     findings = []
     for header in headers:
         name, attributes = parse_cookie(header)

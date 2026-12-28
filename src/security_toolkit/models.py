@@ -1,5 +1,3 @@
-"""Shared data model: every module reports its results as Finding objects."""
-
 from dataclasses import asdict, dataclass
 from enum import StrEnum
 
@@ -13,8 +11,6 @@ class Severity(StrEnum):
 
 @dataclass(frozen=True)
 class Finding:
-    """One observation produced by a module."""
-
     module: str
     title: str
     severity: Severity
@@ -23,5 +19,4 @@ class Finding:
     recommendation: str
 
     def to_dict(self) -> dict[str, str]:
-        """Return a JSON-serialisable representation."""
         return asdict(self)

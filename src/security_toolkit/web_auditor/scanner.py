@@ -1,5 +1,3 @@
-"""Fetch one page with an ordinary GET request and run the web checks on it."""
-
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -20,7 +18,7 @@ LIMITATIONS = (
 
 
 class ScanError(Exception):
-    """The target could not be scanned. The message is safe to show."""
+    pass
 
 
 @dataclass(frozen=True)
@@ -31,7 +29,6 @@ class ScanResult:
 
 
 def validate_url(url: str) -> str:
-    """Accept only plain http(s) URLs that carry no credentials."""
     try:
         parts = urlsplit(url)
     except ValueError as error:
@@ -44,12 +41,10 @@ def validate_url(url: str) -> str:
 
 
 def without_query(url: str) -> str:
-    """Drop the query and fragment, which can hold tokens."""
     return urlsplit(url)._replace(query="", fragment="").geturl()
 
 
 def fetch(url: str) -> requests.Response:
-    """Make the request. Certificates are verified and the page body is not downloaded."""
     agent = {"User-Agent": f"security-toolkit/{__version__}"}
     try:
         with requests.get(url, headers=agent, timeout=TIMEOUT_SECONDS, stream=True) as response:
@@ -62,12 +57,12 @@ def fetch(url: str) -> requests.Response:
         raise ScanError("too many redirects") from error
     except requests.exceptions.ConnectionError as error:
         raise ScanError("could not connect; check the address and your network") from error
-    except requests.exceptions.RequestException as error:
+    except (requests.exceptions.RequestException, ValueError) as error:  # ValueError: odd hosts
         raise ScanError("the request failed") from error
 
 
 def scan(url: str) -> ScanResult:
-    """Scan one address and return what was found."""
+    """Fetch one page and run all the web checks."""
     response = fetch(validate_url(url))
     hops = [*response.history, response]
     urls = [without_query(hop.url) for hop in hops]
@@ -84,6 +79,6 @@ def scan(url: str) -> ScanResult:
             )
         )
     findings += check_headers(urls[-1], response.headers)
-    # response.headers merges repeated Set-Cookie headers, so read the raw ones.
+    # response.headers joins repeated Set-Cookie headers, so use the raw ones
     findings += check_cookies([c for hop in hops for c in hop.raw.headers.getlist("Set-Cookie")])
     return ScanResult(response.status_code, urls, list(dict.fromkeys(findings)))

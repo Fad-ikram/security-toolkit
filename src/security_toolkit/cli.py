@@ -1,5 +1,3 @@
-"""Command-line entry point."""
-
 import argparse
 import getpass
 import sys
@@ -23,13 +21,12 @@ FORMATS = ("text", "json", "html")
 
 def positive_int(text: str) -> int:
     value = int(text)
-    if value < 1:
-        raise argparse.ArgumentTypeError("must be 1 or more")
+    if not 1 <= value <= 1_000_000:
+        raise argparse.ArgumentTypeError("must be between 1 and 1000000")
     return value
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Create the parser, with one subcommand per module."""
     parser = argparse.ArgumentParser(
         prog="security-toolkit",
         description="Basic, non-invasive security checks. Use only on systems you own "
@@ -44,7 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     web = commands.add_parser("web", parents=[report], help="check a web configuration")
     web.add_argument("url")
-    # No password argument on purpose: it would end up in shell history.
+    # no password argument: it would end up in shell history
     secret = commands.add_parser("password", help="estimate password strength (hidden prompt)")
     secret.add_argument("--wordlist", help="also search a local list (plain text or .gz)")
     logs = commands.add_parser("logs", parents=[report], help="analyse an authentication log")
@@ -56,7 +53,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def emit(report: Report, output_format: str, output: str | None) -> int:
-    """Print the report or save it. An existing file is never overwritten."""
     if output_format == "json":
         content = render_json(report)
     elif output_format == "html":
@@ -85,7 +81,6 @@ def emit(report: Report, output_format: str, output: str | None) -> int:
 
 
 def run_web(args: argparse.Namespace) -> int:
-    """Scan one URL. Returns 1 if the scan could not run."""
     try:
         result = scanner.scan(args.url)
     except scanner.ScanError as error:
@@ -97,13 +92,12 @@ def run_web(args: argparse.Namespace) -> int:
 
 
 def run_password(wordlist: str | None) -> int:
-    """Ask for a password without showing it, then print the estimate."""
     if wordlist and not Path(wordlist).is_file():
         print("Error: wordlist file not found. Check the path.", file=sys.stderr)
         return 1
     try:
         with warnings.catch_warnings():
-            # If input cannot be hidden, stop instead of showing the password.
+            # fail rather than echo the password
             warnings.simplefilter("error", getpass.GetPassWarning)
             password = getpass.getpass("Password to check (hidden): ")
     except (getpass.GetPassWarning, EOFError, KeyboardInterrupt):
@@ -127,7 +121,6 @@ def run_password(wordlist: str | None) -> int:
 
 
 def run_logs(args: argparse.Namespace) -> int:
-    """Analyse a log file."""
     try:
         events, lines = parse_file(args.path)
     except OSError:
@@ -135,22 +128,25 @@ def run_logs(args: argparse.Namespace) -> int:
         return 1
     findings = detector.detect(events, args.threshold, args.users, args.window)
     details = f"Read {lines} lines, found {len(events)} login events."
-    # Only the file name: a full path can reveal the computer's user name.
+    # name only, a full path shows the local username
     report = Report("logs", Path(args.path).name, details, findings, detector.LIMITATIONS)
     return emit(report, args.format, args.output)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the CLI and return the process exit code."""
     parser = build_parser()
     args, extra = parser.parse_known_args(argv)
     if extra:
         if args.command == "password":
-            # Do not echo the extra text: it may be a real password.
+            # don't print it back, it may be a real password
             parser.error("never pass a password as an argument; you will be prompted")
         parser.error(f"unrecognized arguments: {' '.join(extra)}")
-    if args.command == "password":
-        return run_password(args.wordlist)
-    if args.command == "web":
-        return run_web(args)
-    return run_logs(args)
+    try:
+        if args.command == "password":
+            return run_password(args.wordlist)
+        if args.command == "web":
+            return run_web(args)
+        return run_logs(args)
+    except KeyboardInterrupt:
+        print("\nCancelled.", file=sys.stderr)
+        return 130

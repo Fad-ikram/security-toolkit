@@ -1,16 +1,13 @@
-"""Plain-text output for the terminal."""
-
 from security_toolkit.models import Finding
 from security_toolkit.reporting.report import ORDER
 
 
 def clean(text: str) -> str:
-    """Replace control characters, so a server cannot send terminal escape codes."""
+    # strips terminal escape codes sent by servers or found in logs
     return "".join(char if char.isprintable() else "?" for char in text)
 
 
 def render_findings(findings: list[Finding]) -> str:
-    """Format findings, most severe first."""
     lines = []
     for finding in sorted(findings, key=lambda item: ORDER.index(item.severity)):
         lines += [

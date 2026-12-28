@@ -6,6 +6,6 @@ __pycache__/
 build/
 dist/
 .env
-# Real logs contain IP addresses and usernames: never commit them.
+# real logs contain IPs and usernames
 *.log
 reports/

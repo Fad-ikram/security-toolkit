@@ -1,5 +1,3 @@
-"""The common shape of a report: the same for every module."""
-
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -22,11 +20,9 @@ class Report:
     created: str = field(default_factory=now)
 
     def sorted_findings(self) -> list[Finding]:
-        """Most severe first."""
         return sorted(self.findings, key=lambda finding: ORDER.index(finding.severity))
 
     def summary(self) -> dict[str, int]:
-        """Count per severity. There is deliberately no overall score."""
         return {
             severity.value: sum(finding.severity == severity for finding in self.findings)
             for severity in ORDER

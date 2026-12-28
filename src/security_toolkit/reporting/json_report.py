@@ -1,5 +1,3 @@
-"""JSON output, for other programs."""
-
 import json
 
 from security_toolkit import __version__

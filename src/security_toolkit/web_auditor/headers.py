@@ -1,5 +1,3 @@
-"""Checks on HTTPS use and response headers. Pure functions: no network here."""
-
 import re
 from collections.abc import Mapping
 from itertools import pairwise
@@ -10,7 +8,6 @@ SIX_MONTHS = 15_768_000  # seconds
 
 
 def check_https(urls: list[str]) -> list[Finding]:
-    """Check the chain of addresses, from the first request to the final page."""
     chain = " -> ".join(urls)
     if urls[-1].startswith("http://"):
         title, severity = "Page is served without HTTPS", Severity.HIGH
@@ -24,7 +21,6 @@ def check_https(urls: list[str]) -> list[Finding]:
 
 
 def parse_csp(policy: str) -> dict[str, list[str]]:
-    """Split a Content-Security-Policy into {directive: sources}."""
     directives: dict[str, list[str]] = {}
     for part in re.split(r"[;,]", policy):
         words = part.split()
@@ -34,7 +30,6 @@ def parse_csp(policy: str) -> dict[str, list[str]]:
 
 
 def check_headers(url: str, headers: Mapping[str, str]) -> list[Finding]:
-    """Check the security headers of the final page."""
     sent = {name.lower(): value.strip() for name, value in headers.items()}
     findings: list[Finding] = []
 

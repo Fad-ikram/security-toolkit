@@ -1,5 +1,3 @@
-"""Estimate password strength locally. The password is never stored, logged or sent."""
-
 import gzip
 import re
 from enum import StrEnum
@@ -9,7 +7,7 @@ from pathlib import Path
 from security_toolkit.models import Finding, Severity
 
 COMMON = frozenset(files(__package__).joinpath("common_passwords.txt").read_text("utf-8").split())
-# Alphabet, digits, then QWERTY and AZERTY keyboard rows.
+# alphabet, digits, QWERTY and AZERTY rows
 SEQUENCES = (
     "abcdefghijklmnopqrstuvwxyz",
     "01234567890",
@@ -30,7 +28,6 @@ class Strength(StrEnum):
 
 
 def is_common(text: str) -> bool:
-    """Match the list, also with look-alike characters or digits and symbols added at the end."""
     base = re.sub(r"[^a-z]+$", "", text)
     return any(
         item in COMMON
@@ -39,7 +36,6 @@ def is_common(text: str) -> bool:
 
 
 def is_patterned(text: str) -> bool:
-    """True for repeated blocks, very few distinct characters, or mostly sequences."""
     if re.fullmatch(r"(.+?)\1+", text) or len(set(text)) < 5:
         return True
     remaining, start = 0, 0
@@ -55,15 +51,14 @@ def is_patterned(text: str) -> bool:
 
 
 def in_wordlist(password: str, path: str) -> bool:
-    """Search a local list (one password per line, plain or .gz) without loading it all."""
-    wanted = {password.encode(), password.lower().encode()}
+    wanted = {text.encode(errors="surrogateescape") for text in (password, password.lower())}
     opener = gzip.open if path.endswith(".gz") else open
     with opener(path, "rb") as lines:  # bytes: some lists are not valid UTF-8
         return any(line.rstrip(b"\r\n") in wanted for line in lines)
 
 
 def analyze(password: str, wordlist: str | None = None) -> tuple[Strength, list[Finding]]:
-    """Return the category and the reasons. Findings never contain the password."""
+    """Return the strength and findings. Findings never hold the password."""
     lowered = password.lower()
     findings: list[Finding] = []
 

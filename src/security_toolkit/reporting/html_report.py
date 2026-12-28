@@ -1,5 +1,3 @@
-"""HTML output, for people."""
-
 from jinja2 import Environment
 
 from security_toolkit.reporting.report import Report
@@ -59,6 +57,6 @@ TEMPLATE = """<!doctype html>
 
 
 def render_html(report: Report) -> str:
-    # Autoescaping is off by default in Jinja2; findings contain text from outside.
+    # off by default in Jinja2, and findings contain outside text
     environment = Environment(autoescape=True, trim_blocks=True)
     return environment.from_string(TEMPLATE).render(report=report)

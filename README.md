@@ -1,34 +1,64 @@
 # Python Security Toolkit
 
-A command-line tool for three defensive checks: web security configuration,
-password strength and authentication log analysis.
+A command-line tool with three defensive checks:
 
-> Use it only on systems you own or have explicit permission to test.
+- `web`: HTTPS use, security headers and cookie settings of one page
+- `password`: strength of a password typed at a hidden prompt
+- `logs`: suspicious login patterns in OpenSSH logs
 
-## Status
+Only use it on systems you own or are allowed to test.
 
-The three checkers and the JSON/HTML reports work (phases 1 to 5).
+## Install
 
-## Setup
+Needs Python 3.11 or newer.
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-python -m ruff check .
-python -m pytest
+pip install .
 ```
 
 ## Usage
 
 ```bash
-security-toolkit web https://example.com --format html   # saved in reports/
-security-toolkit logs examples/sample_logs.txt --format json
-security-toolkit logs examples/sample_logs.txt
 security-toolkit web https://example.com
-security-toolkit password      # asks for it at a hidden prompt
-security-toolkit password --wordlist /usr/share/wordlists/rockyou.txt.gz   # Kali
+security-toolkit web https://example.com --format html
+security-toolkit password
+security-toolkit password --wordlist /usr/share/wordlists/rockyou.txt.gz
+security-toolkit logs examples/sample_logs.txt
+security-toolkit logs examples/sample_logs.txt --format json
 ```
 
-It requests one page (following redirects) and reports on HTTPS use, five security
-headers and cookie attributes. See `docs/methodology.md` for its limits.
+HTML reports are saved in `reports/`. Use `--output` to choose the file.
+
+From the sample log:
+
+```
+[HIGH] Successful login after repeated failures: 'root' from 203.0.113.5
+  Why:      The guessing may have worked.
+  Evidence: success on line 10 at 09:01:10; 6 failures, lines 4-9, 2026-12-20 09:00:01 to 09:00:26
+  Fix:      Confirm with the account owner, reset the password and review the session.
+```
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    cli[cli.py] --> web[web_auditor]
+    cli --> pw[password_analyzer]
+    cli --> logs[log_analyzer]
+    web --> f[findings]
+    pw --> f
+    logs --> f
+    f --> out[reporting: text, JSON, HTML]
+```
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+python -m ruff check .
+python -m pytest
+```
+
+How the checks work, and what they miss: [docs/methodology.md](docs/methodology.md).
