@@ -20,6 +20,9 @@ security-toolkit = "security_toolkit.cli:main"
 [tool.setuptools.dynamic]
 version = { attr = "security_toolkit.__version__" }
 
+[tool.setuptools.package-data]
+"security_toolkit.password_analyzer" = ["common_passwords.txt"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

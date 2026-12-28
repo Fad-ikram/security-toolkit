@@ -7,7 +7,7 @@
   `frame-ancestors` as framing protection even without `X-Frame-Options`. Keep checks as pure
   functions in `headers.py` / `cookies.py`, so tests need no internet (no `checks.py`).
 - **Passwords (Phase 3).** Follow the direction of NIST SP 800-63B-4: length and a blocklist,
-  not character-mix rules. Planned: blocklisted, patterned or under 8 characters = Weak;
+  not character-mix rules. Rules: blocklisted, patterned or under 8 characters = Weak;
   8 to 14 = Moderate at most; 15 or more = Strong. This is a heuristic, not proof of strength.
 - **Logs (Phase 4).** Parse OpenSSH auth log lines. Count within a time window. Separate
   brute force (one account) from password spraying (many accounts). Flag success after failures.
@@ -21,3 +21,9 @@
 - It checks that a CSP exists and reads `frame-ancestors`, not how strong the policy is.
 - It does not read policies in HTML `<meta>` tags or cookies created by JavaScript.
 - A finding is a configuration observation, not proof that a site can be exploited.
+
+## Password checker limits
+
+- The built-in list is small. `--wordlist` also searches a local list, offline, for the
+  password as typed and in lower case. Not being listed does not make it safe.
+- It cannot spot names, birthdays, most dictionary words or a password reused elsewhere.

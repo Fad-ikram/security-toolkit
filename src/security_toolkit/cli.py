@@ -1,10 +1,14 @@
 """Command-line entry point."""
 
 import argparse
+import getpass
 import sys
+import warnings
 from collections.abc import Sequence
+from pathlib import Path
 
 from security_toolkit import __version__
+from security_toolkit.password_analyzer.analyzer import analyze
 from security_toolkit.reporting.text_report import clean, render_findings
 from security_toolkit.web_auditor.scanner import ScanError, scan
 
@@ -28,7 +32,8 @@ def build_parser() -> argparse.ArgumentParser:
     web = commands.add_parser("web", parents=[report], help="check a web configuration")
     web.add_argument("url")
     # No password argument on purpose: it would end up in shell history.
-    commands.add_parser("password", help="estimate password strength (hidden prompt)")
+    secret = commands.add_parser("password", help="estimate password strength (hidden prompt)")
+    secret.add_argument("--wordlist", help="also search a local list (plain text or .gz)")
     logs = commands.add_parser("logs", parents=[report], help="analyse an authentication log")
     logs.add_argument("path")
     return parser
@@ -50,6 +55,36 @@ def run_web(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_password(wordlist: str | None) -> int:
+    """Ask for a password without showing it, then print the estimate."""
+    if wordlist and not Path(wordlist).is_file():
+        print("Error: wordlist file not found. Check the path.", file=sys.stderr)
+        return 1
+    try:
+        with warnings.catch_warnings():
+            # If input cannot be hidden, stop instead of showing the password.
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            password = getpass.getpass("Password to check (hidden): ")
+    except (getpass.GetPassWarning, EOFError, KeyboardInterrupt):
+        print("\nCancelled: no hidden input was received.", file=sys.stderr)
+        return 1
+    if not password:
+        print("Error: nothing was entered.", file=sys.stderr)
+        return 1
+    try:
+        strength, findings = analyze(password, wordlist)
+    except (OSError, EOFError):
+        print("Error: could not read the wordlist file.", file=sys.stderr)
+        return 1
+    if wordlist:
+        print(f"Also searched: {Path(wordlist).name}")
+    print(f"Strength: {strength}\n")
+    if findings:
+        print(render_findings(findings))
+    print("Local estimate only: Strong means it passed these checks, not that it is safe.")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI and return the process exit code."""
     parser = build_parser()
@@ -59,6 +94,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             # Do not echo the extra text: it may be a real password.
             parser.error("never pass a password as an argument; you will be prompted")
         parser.error(f"unrecognized arguments: {' '.join(extra)}")
+    if args.command == "password":
+        return run_password(args.wordlist)
     if args.command == "web":
         return run_web(args)
     print(f"'{args.command}' is not implemented yet.", file=sys.stderr)
