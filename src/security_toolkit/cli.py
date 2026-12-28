@@ -5,14 +5,18 @@ import getpass
 import sys
 import warnings
 from collections.abc import Sequence
+from datetime import datetime
 from pathlib import Path
 
 from security_toolkit import __version__
-from security_toolkit.log_analyzer.detector import detect
+from security_toolkit.log_analyzer import detector
 from security_toolkit.log_analyzer.parser import parse_file
 from security_toolkit.password_analyzer.analyzer import analyze
+from security_toolkit.reporting.html_report import render_html
+from security_toolkit.reporting.json_report import render_json
+from security_toolkit.reporting.report import Report
 from security_toolkit.reporting.text_report import clean, render_findings
-from security_toolkit.web_auditor.scanner import ScanError, scan
+from security_toolkit.web_auditor import scanner
 
 FORMATS = ("text", "json", "html")
 
@@ -35,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     report = argparse.ArgumentParser(add_help=False)
     report.add_argument("--format", choices=FORMATS, default="text", help="output format")
-    report.add_argument("--output", help="write the report to this file")
+    report.add_argument("--output", help="write the report to this new file")
 
     commands = parser.add_subparsers(dest="command", required=True)
     web = commands.add_parser("web", parents=[report], help="check a web configuration")
@@ -51,20 +55,45 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run_web(args: argparse.Namespace) -> int:
-    """Scan one URL and print the findings. Returns 1 if the scan could not run."""
-    if args.format != "text" or args.output:
-        print("JSON/HTML reports arrive in Phase 5: drop --format/--output.", file=sys.stderr)
-        return 2
+def emit(report: Report, output_format: str, output: str | None) -> int:
+    """Print the report or save it. An existing file is never overwritten."""
+    if output_format == "json":
+        content = render_json(report)
+    elif output_format == "html":
+        content = render_html(report)
+        output = output or f"reports/{report.module}-{datetime.now():%Y%m%d-%H%M%S}.html"
+    else:
+        content = "\n\n".join(
+            [clean(report.details), render_findings(report.findings), report.limitations[-1]]
+        )
+    if output is None:
+        print(content)
+        return 0
+    path = Path(output)
     try:
-        result = scan(args.url)
-    except ScanError as error:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("x", encoding="utf-8") as handle:
+            handle.write(content)
+    except FileExistsError:
+        print("Error: that file already exists. Choose another name.", file=sys.stderr)
+        return 1
+    except OSError:
+        print("Error: could not write the report.", file=sys.stderr)
+        return 1
+    print(f"Report saved to {path}")
+    return 0
+
+
+def run_web(args: argparse.Namespace) -> int:
+    """Scan one URL. Returns 1 if the scan could not run."""
+    try:
+        result = scanner.scan(args.url)
+    except scanner.ScanError as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
-    print(f"Visited: {clean(' -> '.join(result.urls))} (status {result.status})\n")
-    print(render_findings(result.findings))
-    print("These are configuration observations, not proof that a site can be attacked.")
-    return 0
+    details = f"Visited: {' -> '.join(result.urls)} (status {result.status})"
+    report = Report("web", result.urls[-1], details, result.findings, scanner.LIMITATIONS)
+    return emit(report, args.format, args.output)
 
 
 def run_password(wordlist: str | None) -> int:
@@ -98,20 +127,17 @@ def run_password(wordlist: str | None) -> int:
 
 
 def run_logs(args: argparse.Namespace) -> int:
-    """Analyse a log file and print suspicious patterns."""
-    if args.format != "text" or args.output:
-        print("JSON/HTML reports arrive in Phase 5: drop --format/--output.", file=sys.stderr)
-        return 2
+    """Analyse a log file."""
     try:
         events, lines = parse_file(args.path)
     except OSError:
         print("Error: could not read the log file. Check the path.", file=sys.stderr)
         return 1
-    print(f"Read {lines} lines, found {len(events)} login events.\n")
-    if events:
-        print(render_findings(detect(events, args.threshold, args.users, args.window)))
-        print("These are patterns to investigate, not proof of an attack.")
-    return 0
+    findings = detector.detect(events, args.threshold, args.users, args.window)
+    details = f"Read {lines} lines, found {len(events)} login events."
+    # Only the file name: a full path can reveal the computer's user name.
+    report = Report("logs", Path(args.path).name, details, findings, detector.LIMITATIONS)
+    return emit(report, args.format, args.output)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

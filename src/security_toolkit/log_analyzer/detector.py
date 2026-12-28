@@ -7,6 +7,12 @@ from datetime import timedelta
 from security_toolkit.log_analyzer.parser import Event
 from security_toolkit.models import Finding, Severity
 
+LIMITATIONS = (
+    "Only OpenSSH logins are read.",
+    "Slow guessing and attacks from many addresses can be missed.",
+    "These are patterns to investigate, not proof of an attack.",
+)
+
 
 def peaks(events: list[Event], window: timedelta) -> tuple[list[Event], list[Event]]:
     """From time-sorted events, return two runs that fit in one window:

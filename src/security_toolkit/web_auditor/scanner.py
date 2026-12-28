@@ -11,6 +11,12 @@ from security_toolkit.web_auditor.cookies import check_cookies
 from security_toolkit.web_auditor.headers import check_headers, check_https
 
 TIMEOUT_SECONDS = 10
+LIMITATIONS = (
+    "One page only, as sent to this tool; other pages can differ.",
+    "The strength of a Content-Security-Policy is not judged.",
+    "Policies in HTML meta tags and cookies set by JavaScript are not read.",
+    "These are configuration observations, not proof that a site can be attacked.",
+)
 
 
 class ScanError(Exception):

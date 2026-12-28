@@ -7,8 +7,7 @@ password strength and authentication log analysis.
 
 ## Status
 
-Done: setup and the web, password and log checkers (phases 1 to 4).
-Not built yet: JSON/HTML reports.
+The three checkers and the JSON/HTML reports work (phases 1 to 5).
 
 ## Setup
 
@@ -23,6 +22,8 @@ python -m pytest
 ## Usage
 
 ```bash
+security-toolkit web https://example.com --format html   # saved in reports/
+security-toolkit logs examples/sample_logs.txt --format json
 security-toolkit logs examples/sample_logs.txt
 security-toolkit web https://example.com
 security-toolkit password      # asks for it at a hidden prompt

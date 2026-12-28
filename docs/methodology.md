@@ -35,3 +35,8 @@
 - Reads OpenSSH logins only. On Kali or Debian: `sudo journalctl -u ssh -o short-iso > ssh.log`.
 - It misses slow guessing and attacks spread across many addresses.
 - The samples are invented and use documentation IP ranges.
+
+## Reports
+
+- The three checks measure different things, so there is no overall score.
+- Reports can contain addresses and user names; `reports/` is ignored by Git.

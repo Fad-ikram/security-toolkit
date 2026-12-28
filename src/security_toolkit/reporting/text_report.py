@@ -1,8 +1,7 @@
 """Plain-text output for the terminal."""
 
-from security_toolkit.models import Finding, Severity
-
-ORDER = [Severity.HIGH, Severity.MEDIUM, Severity.LOW, Severity.INFO]
+from security_toolkit.models import Finding
+from security_toolkit.reporting.report import ORDER
 
 
 def clean(text: str) -> str:
